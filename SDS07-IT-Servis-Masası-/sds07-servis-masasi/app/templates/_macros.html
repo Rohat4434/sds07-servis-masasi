@@ -1,0 +1,16 @@
+{% macro status_badge(status) -%}
+{% set cls = {'resolved':'b-ok','closed':'b-muted','cancelled':'b-muted','rejected':'b-bad','on_hold':'b-warn',
+              'pending_approval':'b-info','approved':'b-info'}.get(status, 'b-info') %}
+<span class="badge {{ cls }}">{{ _(STATUS_LABELS[status]) }}</span>
+{%- endmacro %}
+
+{% macro priority_badge(p) -%}<span class="badge p-{{ p }}">{{ p }}</span>{%- endmacro %}
+
+{% macro sla_badge(s) -%}
+{% if s.state == 'ok' %}<span class="badge b-ok">{{ _('Zamanında') }} · {{ s.remaining_seconds|duration }}</span>
+{% elif s.state == 'warning' %}<span class="badge b-warn">{{ _('Risk') }} · {{ s.remaining_seconds|duration }}</span>
+{% elif s.state == 'breached' %}<span class="badge b-bad">{{ _('İhlal') }}{% if s.remaining_seconds is not none %} · {{ (-s.remaining_seconds)|duration }} {{ _('aşıldı') }}{% endif %}</span>
+{% elif s.state == 'paused' %}<span class="badge b-muted">{{ _('Durduruldu') }}</span>
+{% elif s.state == 'met' %}<span class="badge b-ok">{{ _('SLA karşılandı') }}</span>
+{% endif %}
+{%- endmacro %}

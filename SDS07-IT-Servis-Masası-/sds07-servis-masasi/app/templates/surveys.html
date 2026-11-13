@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import priority_badge %}
+{% block title %}{{ _('Geri Bildirimler') }}{% endblock %}
+{% block content %}
+<h1>{{ _('Müşteri geri bildirimleri') }}</h1>
+<p class="sub">{{ _('ISO 9001 madde 9.1.2 · 2 ve altı puanlar ile "çözülmedi" yanıtları otomatik olarak düzeltici faaliyet (DÖF) açar.') }}</p>
+<div class="card" style="padding:4px 8px;overflow-x:auto">
+<table>
+  <tr><th>{{ _('Talep') }}</th><th>{{ _('Öncelik') }}</th><th>{{ _('Genel') }}</th><th>{{ _('Hız') }}</th><th>{{ _('İletişim') }}</th><th>{{ _('Çözüldü') }}</th><th>{{ _('Yorum') }}</th><th>{{ _('Tarih') }}</th></tr>
+  {% for r in responses %}
+  <tr>
+    <td><a href="/tickets/{{ r.ticket_id }}">#{{ r.ticket_id }}</a> <span class="small">{{ r.title }}</span></td>
+    <td>{{ priority_badge(r.priority) }}</td>
+    <td><span class="badge {{ 'b-ok' if r.overall >= 4 else ('b-warn' if r.overall == 3 else 'b-bad') }}">{{ r.overall }}/5</span></td>
+    <td>{{ r.speed }}</td><td>{{ r.communication }}</td>
+    <td>{{ _('Evet') if r.resolved_ok else _('Hayır') }}</td>
+    <td class="small">{{ r.comment or '' }}</td>
+    <td class="small">{{ r.responded_at|dt }}</td>
+  </tr>
+  {% else %}<tr><td colspan="8" class="muted">{{ _('Henüz yanıtlanmış anket yok.') }}</td></tr>{% endfor %}
+</table>
+</div>
+{% endblock %}

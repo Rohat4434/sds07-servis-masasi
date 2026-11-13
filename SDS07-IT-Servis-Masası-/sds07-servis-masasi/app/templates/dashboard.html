@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "_macros.html" import priority_badge, sla_badge %}
+{% block title %}{{ _('KPI Paneli') }}{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>{% endblock %}
+{% block content %}
+<div class="row" style="align-items:center;margin-bottom:18px">
+  <div>
+    <h1>{{ _('Süreç Performans Paneli') }}</h1>
+    <p class="sub" style="margin:0">{{ _('ISO 9001 madde 9.1 · Son {days} gün · {created} yeni talep, {resolved} çözülen talep ·', days=days, created=kpis.created, resolved=kpis.resolved) }}
+      {{ _("hedeflerin <b>{met}/{measured}</b>'ı karşılandı", met=kpis.targets_met, measured=kpis.targets_measured)|safe }}</p>
+  </div>
+  <div style="flex:0 0 auto;display:flex;gap:8px">
+    <form method="get" action="/dashboard"><select name="days" onchange="this.form.submit()" style="width:auto">
+      {% for d in [7, 30, 90, 180] %}<option value="{{ d }}" {{ 'selected' if d == days }}>{{ _('Son {n} gün', n=d) }}</option>{% endfor %}
+    </select></form>
+    <form method="post" action="/sla/check"><button class="btn ghost">{{ _('SLA kontrolünü çalıştır') }}</button></form>
+  </div>
+</div>
+
+<div class="grid g5" style="margin-bottom:16px">
+  {% for m in kpis.metrics %}
+  <div class="card">
+    <div class="small muted">{{ _(m.name) }}</div>
+    <div style="font-size:24px;font-weight:700;margin-top:2px">{{ m.value|kpi(m.unit) }}</div>
+    <div class="small" style="margin-top:4px">
+      {% if m.status == 'ok' %}<span class="badge b-ok">{{ _('Hedef tuttu') }}</span>
+      {% elif m.status == 'fail' %}<span class="badge b-bad">{{ _('Hedef altı') }}</span>
+      {% else %}<span class="badge b-muted">{{ _('Veri yok') }}</span>{% endif %}
+      <span class="muted">{{ _('hedef') }} {{ '≥' if m.direction == 'min' else '≤' }} {{ m.target|kpi(m.unit) }} · n={{ m.sample }}</span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid g2" style="margin-bottom:16px">
+  <div class="card"><h2>{{ _('Aylık trend · SLA uyumu ve memnuniyet') }}</h2><canvas id="trend" height="120"></canvas></div>
+  <div class="card"><h2>{{ _('Aylık talep hacmi') }}</h2><canvas id="volume" height="120"></canvas></div>
+</div>
+
+<div class="grid g3" style="margin-bottom:16px">
+  <div class="card">
+    <h2>{{ _('Önceliğe göre SLA çözüm uyumu') }}</h2>
+    <table><tr><th>{{ _('Öncelik') }}</th><th>{{ _('Çözülen') }}</th><th class="right">{{ _('Uyum') }}</th></tr>
+    {% for r in by_priority %}<tr><td>{{ priority_badge(r.priority) }}</td><td>{{ r.resolved }}</td>
+      <td class="right">{{ r.compliance|kpi('%') }}</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card">
+    <h2>{{ _('Kategoriye göre talepler') }}</h2>
+    <table><tr><th>{{ _('Kategori') }}</th><th>{{ _('Talep') }}</th><th class="right">{{ _('İhlal') }}</th></tr>
+    {% for r in by_category %}<tr><td>{{ _(r.category) }}</td><td>{{ r.n }}</td><td class="right">{{ r.breached or 0 }}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted">{{ _('Kayıt yok') }}</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card">
+    <h2>{{ _('Anlık iş yükü') }}</h2>
+    <dl class="kv">
+      <dt>{{ _('Açık talep') }}</dt><dd><b>{{ backlog.open }}</b></dd>
+      {% for s, n in backlog.by_status.items() %}<dt>· {{ _(STATUS_LABELS[s]) }}</dt><dd>{{ n }}</dd>{% endfor %}
+      <dt>{{ _('Açık DÖF') }}</dt><dd><a href="/improvements">{{ backlog.open_improvements }}</a></dd>
+    </dl>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>{{ _('SLA riski taşıyan açık talepler') }}</h2>
+    <table><tr><th>#</th><th>{{ _('Talep') }}</th><th>{{ _('Öncelik') }}</th><th>{{ _('Eskalasyon') }}</th><th>SLA</th></tr>
+    {% for t in at_risk %}
+      <tr><td><a href="/tickets/{{ t.id }}">{{ t.id }}</a></td><td>{{ t.title }}</td><td>{{ priority_badge(t.priority) }}</td>
+      <td class="small">{{ _(ESCALATION_LEVELS[t.escalation_level]) }}</td><td>{{ sla_badge(t.sla) }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">{{ _('Risk altında talep yok.') }}</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card">
+    <h2>{{ _('Son SLA uyarıları ve eskalasyonlar') }}</h2>
+    <table>{% for n in alerts %}
+      <tr><td style="width:96px">{% if n.kind == 'sla_warning' %}<span class="badge b-warn">{{ _('Uyarı') }}</span>
+        {% elif n.kind == 'sla_breach' %}<span class="badge b-bad">{{ _('İhlal') }}</span>
+        {% else %}<span class="badge b-info">{{ _('Eskalasyon') }}</span>{% endif %}</td>
+        <td>{{ _(n.message) }}<div class="small muted">{{ n.recipient }} · {{ n.created_at|dt }}</div></td></tr>
+    {% else %}<tr><td class="muted">{{ _('Bildirim yok.') }}</td></tr>{% endfor %}</table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const trend = {{ trend|tojson }};
+if (window.Chart) {
+  const labels = trend.map(r => r.month);
+  new Chart(document.getElementById('trend'), {type: 'line', data: {labels, datasets: [
+      {label: {{ _('SLA çözüm uyumu %')|tojson }}, data: trend.map(r => r.sla_resolution), borderColor: '#24539e', tension: .3},
+      {label: 'CSAT %', data: trend.map(r => r.csat), borderColor: '#1f7a4d', tension: .3},
+      {label: 'FCR %', data: trend.map(r => r.fcr), borderColor: '#a56200', tension: .3, borderDash: [4, 4]},
+    ]}, options: {scales: {y: {suggestedMin: 50, max: 100}}}});
+  new Chart(document.getElementById('volume'), {type: 'bar', data: {labels, datasets: [
+      {label: {{ _('Açılan')|tojson }}, data: trend.map(r => r.created), backgroundColor: '#9db4dc'},
+      {label: {{ _('Çözülen')|tojson }}, data: trend.map(r => r.resolved), backgroundColor: '#24539e'},
+    ]}});
+}
+</script>
+{% endblock %}

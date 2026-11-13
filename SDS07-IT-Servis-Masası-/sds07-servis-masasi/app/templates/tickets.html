@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, priority_badge, sla_badge %}
+{% block title %}{{ _('Talepler') }}{% endblock %}
+{% block content %}
+<h1>{{ _('Talepler') }}</h1>
+<p class="sub">{{ _('Incident ve Change kayıtları, SLA durumlarıyla birlikte.') }}</p>
+<form class="card row" method="get" style="margin-bottom:16px">
+  <div><label>{{ _('Ara') }}</label><input name="q" value="{{ filters.q or '' }}" placeholder="{{ _('Başlık, açıklama, kişi') }}"></div>
+  <div><label>{{ _('Tür') }}</label><select name="ticket_type"><option value="">{{ _('Tümü') }}</option>
+    {% for k, v in TYPE_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if filters.ticket_type == k }}>{{ _(v) }}</option>{% endfor %}</select></div>
+  <div><label>{{ _('Durum') }}</label><select name="status"><option value="">{{ _('Tümü') }}</option>
+    {% for s in STATUSES %}<option value="{{ s }}" {{ 'selected' if filters.status == s }}>{{ _(STATUS_LABELS[s]) }}</option>{% endfor %}</select></div>
+  <div><label>{{ _('Öncelik') }}</label><select name="priority"><option value="">{{ _('Tümü') }}</option>
+    {% for p in PRIORITIES %}<option {{ 'selected' if filters.priority == p }}>{{ p }}</option>{% endfor %}</select></div>
+  <div style="flex:0 0 auto"><label><input type="checkbox" name="open_only" value="true" style="width:auto" {{ 'checked' if filters.open_only }}> {{ _('Sadece açık') }}</label></div>
+  <div style="flex:0 0 auto"><button class="btn">{{ _('Filtrele') }}</button></div>
+</form>
+<div class="card" style="padding:4px 8px;overflow-x:auto">
+<table>
+  <tr><th>#</th><th>{{ _('Başlık') }}</th><th>{{ _('Tür') }}</th><th>{{ _('Öncelik') }}</th><th>{{ _('Durum') }}</th><th>{{ _('Atanan') }}</th><th>{{ _('Oluşturma') }}</th><th>SLA</th></tr>
+  {% for t in tickets %}
+  <tr>
+    <td><a href="/tickets/{{ t.id }}">{{ t.id }}</a></td>
+    <td><a href="/tickets/{{ t.id }}">{{ t.title }}</a><div class="small muted">{{ _(t.category) }} · {{ t.requester_name }}</div></td>
+    <td class="small">{{ 'Change' if t.ticket_type == 'change' else 'Incident' }}</td>
+    <td>{{ priority_badge(t.priority) }}</td>
+    <td>{{ status_badge(t.status) }}</td>
+    <td class="small">{{ t.assignee or '—' }}{% if t.escalation_level %}<div><span class="badge b-bad">{{ _('Esk.') }} {{ t.escalation_level }}</span></div>{% endif %}</td>
+    <td class="small">{{ t.created_at|dt }}</td>
+    <td>{{ sla_badge(t.sla) }}</td>
+  </tr>
+  {% else %}<tr><td colspan="8" class="muted">{{ _('Kayıt bulunamadı.') }}</td></tr>{% endfor %}
+</table>
+</div>
+{% endblock %}

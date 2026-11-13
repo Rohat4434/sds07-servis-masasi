@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Yeni Talep') }}{% endblock %}
+{% block content %}
+{% set f = form or {} %}
+<h1>{{ _('Yeni Talep') }}</h1>
+<p class="sub">{{ _('Öncelik, etki ve aciliyet seçimine göre ITIL önceliklendirme matrisiyle otomatik hesaplanır.') }}</p>
+{% if error %}<div class="flash err">{{ _(error) }}</div>{% endif %}
+<form method="post" class="card" style="max-width:820px">
+  <div class="row">
+    <div><label>{{ _('Talep türü') }}</label><select name="ticket_type" id="ttype">
+      <option value="incident" {{ 'selected' if f.ticket_type != 'change' }}>{{ _('Olay (Incident)') }}</option>
+      <option value="change" {{ 'selected' if f.ticket_type == 'change' }}>{{ _('Değişiklik (Change)') }}</option></select></div>
+    <div><label>{{ _('Kategori') }}</label><select name="category">
+      {% for c in CATEGORIES %}<option value="{{ c }}" {{ 'selected' if f.category == c }}>{{ _(c) }}</option>{% endfor %}</select></div>
+  </div>
+  <label>{{ _('Başlık') }}</label><input name="title" required minlength="3" value="{{ f.title or '' }}">
+  <label>{{ _('Açıklama') }}</label><textarea name="description">{{ f.description or '' }}</textarea>
+  <div class="row">
+    <div><label>{{ _('Etki') }}</label><select name="impact"><option value="1">{{ _('1 · Yüksek (birim / kurum)') }}</option>
+      <option value="2" selected>{{ _('2 · Orta (birkaç kullanıcı)') }}</option><option value="3">{{ _('3 · Düşük (tek kullanıcı)') }}</option></select></div>
+    <div><label>{{ _('Aciliyet') }}</label><select name="urgency"><option value="1">{{ _('1 · Yüksek (iş durdu)') }}</option>
+      <option value="2" selected>{{ _('2 · Orta') }}</option><option value="3">{{ _('3 · Düşük') }}</option></select></div>
+    <div><label>{{ _('Öncelik (opsiyonel, elle)') }}</label><select name="priority"><option value="">{{ _('Matristen hesapla') }}</option>
+      {% for p in PRIORITIES %}<option>{{ p }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="row">
+    <div><label>{{ _('Talep eden') }}</label><input name="requester_name" required value="{{ f.requester_name or '' }}"></div>
+    <div><label>{{ _('E-posta') }}</label><input name="requester_email" type="email" required value="{{ f.requester_email or '' }}"></div>
+  </div>
+  <fieldset id="changebox" style="border:1px dashed var(--line);border-radius:8px;margin-top:14px;padding:4px 14px 14px">
+    <legend class="small muted">{{ _('Değişiklik bilgileri') }}</legend>
+    <div class="row">
+      <div><label>{{ _('Değişiklik tipi') }}</label><select name="change_type"><option value="">{{ _('Seçiniz') }}</option>
+        {% for k, v in CHANGE_TYPE_LABELS.items() %}<option value="{{ k }}">{{ _(v) }}</option>{% endfor %}</select></div>
+      <div><label>Risk</label><select name="risk_level"><option value="">{{ _('Seçiniz') }}</option>
+        <option value="low">{{ _('Düşük') }}</option><option value="medium">{{ _('Orta') }}</option><option value="high">{{ _('Yüksek') }}</option></select></div>
+      <div><label>{{ _('Planlanan başlangıç') }}</label><input type="datetime-local" name="planned_start"></div>
+      <div><label>{{ _('Planlanan bitiş') }}</label><input type="datetime-local" name="planned_end"></div>
+    </div>
+    <label>{{ _('Uygulama planı') }}</label><textarea name="implementation_plan"></textarea>
+    <label>{{ _('Geri dönüş (rollback) planı') }}</label><textarea name="rollback_plan"></textarea>
+  </fieldset>
+  <div style="margin-top:16px"><button class="btn">{{ _('Talebi oluştur') }}</button></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const sel = document.getElementById('ttype'), box = document.getElementById('changebox');
+const sync = () => { box.style.display = sel.value === 'change' ? '' : 'none'; };
+sel.addEventListener('change', sync); sync();
+</script>
+{% endblock %}

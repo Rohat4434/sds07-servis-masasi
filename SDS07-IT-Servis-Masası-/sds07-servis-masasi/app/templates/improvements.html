@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ _('İyileştirme (DÖF)') }}{% endblock %}
+{% block content %}
+<h1>{{ _('Düzeltici faaliyetler ve sürekli iyileştirme') }}</h1>
+<p class="sub">{{ _('ISO 9001 madde 10.2 / 10.3 · Planla → Uygula → Kontrol et → Önlem al. Kayıtlar SLA ihlali, düşük memnuniyet ve başarısız değişikliklerden otomatik açılır.') }}</p>
+
+<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)">
+<div class="grid" style="align-content:start">
+  {% for i in items %}
+  <div class="card">
+    <div class="row" style="align-items:center">
+      <div><h3 style="margin:0">#{{ i.id }} · {{ i.title }}</h3>
+        <div class="small muted">{{ _(SOURCE_LABELS.get(i.source, i.source)) }}{% if i.ticket_id %} · <a href="/tickets/{{ i.ticket_id }}">{{ _('talep') }} #{{ i.ticket_id }}</a>{% endif %}
+          · {{ _('sorumlu') }} {{ i.owner }} · {{ _('termin') }} {{ i.due_date or '—' }}</div></div>
+      <div style="flex:0 0 auto"><span class="badge {{ {'open':'b-bad','in_progress':'b-warn','done':'b-info','verified':'b-ok'}[i.status] }}">{{ _(IMPROVEMENT_LABELS[i.status]) }}</span></div>
+    </div>
+    {% if i.description %}<p style="margin:8px 0 0">{{ i.description }}</p>{% endif %}
+    {% if i.root_cause %}<p class="small" style="margin:6px 0 0"><b>{{ _('Kök neden') }}:</b> {{ i.root_cause }}</p>{% endif %}
+    {% if i.action_plan %}<p class="small" style="margin:4px 0 0"><b>{{ _('Aksiyon') }}:</b> {{ i.action_plan }}</p>{% endif %}
+    {% if i.effectiveness_note %}<p class="small" style="margin:4px 0 0"><b>{{ _('Etkinlik') }}:</b> {{ i.effectiveness_note }}</p>{% endif %}
+    {% if i.status != 'verified' %}
+    <details style="margin-top:10px"><summary class="small" style="cursor:pointer;color:var(--brand)">{{ _('Güncelle') }}</summary>
+      <form method="post" action="/improvements/{{ i.id }}/status">
+        {% set nxt = {'open':['in_progress'],'in_progress':['done'],'done':['verified','in_progress']}[i.status] %}
+        <label>{{ _('Yeni durum') }}</label><select name="status">{% for s in nxt %}<option value="{{ s }}">{{ _(IMPROVEMENT_LABELS[s]) }}</option>{% endfor %}</select>
+        {% if i.status == 'open' %}
+          <label>{{ _('Kök neden') }}</label><textarea name="root_cause"></textarea>
+          <label>{{ _('Aksiyon planı') }}</label><textarea name="action_plan"></textarea>
+        {% endif %}
+        {% if i.status == 'done' %}<label>{{ _('Etkinlik doğrulama notu') }}</label><textarea name="effectiveness_note"></textarea>{% endif %}
+        <div style="margin-top:8px"><button class="btn ghost">{{ _('Kaydet') }}</button></div>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+  {% else %}<div class="card muted">{{ _('Kayıt yok.') }}</div>{% endfor %}
+</div>
+<div class="card" style="align-self:start">
+  <h2>{{ _('Yeni iyileştirme kaydı') }}</h2>
+  <form method="post" action="/improvements">
+    <label>{{ _('Başlık') }}</label><input name="title" required>
+    <label>{{ _('Açıklama') }}</label><textarea name="description"></textarea>
+    <label>{{ _('Sorumlu') }}</label><input name="owner" required>
+    <label>{{ _('Termin') }}</label><input type="date" name="due_date">
+    <div style="margin-top:10px"><button class="btn">{{ _('Oluştur') }}</button></div>
+  </form>
+</div>
+</div>
+{% endblock %}

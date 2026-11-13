@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="{{ lang() }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ _('Servis Masası') }}{% endblock %} · SDS-07</title>
+<style>
+:root{
+  --bg:#f5f6f8; --surface:#fff; --ink:#1d2330; --muted:#677084; --line:#e2e5eb;
+  --brand:#24539e; --brand-soft:#e8eefa;
+  --ok:#1f7a4d; --ok-soft:#e3f4ea; --warn:#a56200; --warn-soft:#fdf1dc;
+  --bad:#b42318; --bad-soft:#fde8e6; --info:#5b5f97; --info-soft:#ecedf8;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--brand);text-decoration:none} a:hover{text-decoration:underline}
+header{background:#18233a;color:#fff}
+header .wrap{display:flex;align-items:center;gap:24px;height:54px}
+header .logo{white-space:nowrap;font-weight:700;letter-spacing:.2px} header .logo small{font-weight:400;opacity:.65;margin-left:6px}
+header nav{display:flex;gap:4px;flex-wrap:wrap}
+header nav a{color:#c9d3e6;padding:6px 10px;border-radius:6px}
+header nav a:hover,header nav a.on{background:#2a3a5c;color:#fff;text-decoration:none}
+header .lang{margin-left:auto;display:flex;border:1px solid #3a4a6c;border-radius:7px;overflow:hidden;flex:0 0 auto}
+header .lang a{color:#c9d3e6;padding:4px 10px;font-size:12px;font-weight:600}
+header .lang a:hover{background:#2a3a5c;text-decoration:none}
+header .lang a.on{background:#c9d3e6;color:#18233a}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+main{padding:24px 0 48px}
+h1{font-size:22px;margin:0 0 4px} h2{font-size:16px;margin:0 0 12px} h3{font-size:14px;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))} .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:900px){.g2,.g3,.g5{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+tr:last-child td{border-bottom:0}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-ok{background:var(--ok-soft);color:var(--ok)} .b-warn{background:var(--warn-soft);color:var(--warn)}
+.b-bad{background:var(--bad-soft);color:var(--bad)} .b-info{background:var(--info-soft);color:var(--info)}
+.b-muted{background:#eef0f3;color:var(--muted)}
+.p-P1{background:var(--bad);color:#fff} .p-P2{background:#e0702a;color:#fff}
+.p-P3{background:var(--brand-soft);color:var(--brand)} .p-P4{background:#eef0f3;color:var(--muted)}
+.btn{display:inline-block;border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:7px;
+  padding:7px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{filter:brightness(1.08);text-decoration:none}
+.btn.ghost{background:#fff;color:var(--brand)}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;padding:7px 9px;border:1px solid #cfd4dc;border-radius:7px;background:#fff}
+textarea{min-height:80px;resize:vertical}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end} .row>*{flex:1;min-width:140px}
+.flash{padding:10px 14px;border-radius:8px;margin-bottom:16px}
+.flash.ok{background:var(--ok-soft);color:var(--ok)} .flash.err{background:var(--bad-soft);color:var(--bad)}
+.muted{color:var(--muted)} .small{font-size:12px} .right{text-align:right}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;margin:0} .kv dt{color:var(--muted)} .kv dd{margin:0}
+.bar{height:6px;border-radius:3px;background:#eceff3;overflow:hidden;margin-top:6px}
+.bar>span{display:block;height:100%}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo">{{ _('IT Servis Masası') }}<small>ISO 9001 · SDS-07</small></div>
+  {% set p = request.url.path if request.url is defined else '' %}
+  {% if not public %}
+  <nav>
+    <a href="/dashboard" class="{{ 'on' if p.startswith('/dashboard') }}">{{ _('KPI Paneli') }}</a>
+    <a href="/tickets" class="{{ 'on' if p.startswith('/tickets') and p != '/tickets/new' }}">{{ _('Talepler') }}</a>
+    <a href="/tickets/new" class="{{ 'on' if p == '/tickets/new' }}">{{ _('Yeni Talep') }}</a>
+    <a href="/surveys" class="{{ 'on' if p.startswith('/surveys') }}">{{ _('Geri Bildirimler') }}</a>
+    <a href="/improvements" class="{{ 'on' if p.startswith('/improvements') }}">{{ _('İyileştirme (DÖF)') }}</a>
+    <a href="/settings" class="{{ 'on' if p.startswith('/settings') }}">{{ _('SLA & Hedefler') }}</a>
+    <a href="/docs">API</a>
+  </nav>
+  {% endif %}
+  <div class="lang" role="group" aria-label="{{ _('Dil') }}">
+    {% for code in ['tr', 'en'] %}<a href="/lang/{{ code }}?next={{ p|urlencode }}" class="{{ 'on' if lang() == code }}"
+      hreflang="{{ code }}">{{ code|upper }}</a>{% endfor %}
+  </div>
+</div></header>
+<main><div class="wrap">
+  {% if request.query_params.get('msg') %}<div class="flash ok">{{ _(request.query_params.get('msg')) }}</div>{% endif %}
+  {% if request.query_params.get('err') %}<div class="flash err">{{ _(request.query_params.get('err')) }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</div></main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

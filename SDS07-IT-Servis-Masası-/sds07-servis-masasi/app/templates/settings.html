@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ _('SLA & Hedefler') }}{% endblock %}
+{% block content %}
+<h1>{{ _('SLA politikaları ve kalite hedefleri') }}</h1>
+<p class="sub">{{ _('ISO 9001 madde 6.2 (kalite hedefleri) ve 8.2 (müşteriyle mutabık kalınan hizmet şartları). Her değişiklik denetim izine yazılır.') }}</p>
+<div class="grid g2">
+  <div class="card">
+    <h2>{{ _('SLA hedefleri') }}</h2>
+    <table><tr><th>{{ _('Öncelik') }}</th><th>{{ _('İlk yanıt (dk)') }}</th><th>{{ _('Çözüm (dk)') }}</th><th></th></tr>
+    {% for p in policies %}
+      <tr>
+        <td><b>{{ p.priority }}</b><div class="small muted">{{ _(p.description) }}</div></td>
+        <td><input form="sla-{{ p.priority }}" type="number" name="response_minutes" value="{{ p.response_minutes }}" min="1"></td>
+        <td><input form="sla-{{ p.priority }}" type="number" name="resolution_minutes" value="{{ p.resolution_minutes }}" min="1"></td>
+        <td><form id="sla-{{ p.priority }}" method="post" action="/settings/sla/{{ p.priority }}"><button class="btn ghost">{{ _('Kaydet') }}</button></form></td></tr>
+    {% endfor %}</table>
+    <p class="small muted">{{ _('Değişiklik yeni taleplere uygulanır; açık taleplerin hedefleri oluşturuldukları andaki politikayla korunur.') }}</p>
+  </div>
+  <div class="card">
+    <h2>{{ _('KPI hedefleri') }}</h2>
+    <table><tr><th>{{ _('Gösterge') }}</th><th>{{ _('Yön') }}</th><th>{{ _('Hedef') }}</th><th></th></tr>
+    {% for k in targets %}
+      <tr>
+        <td>{{ _(k.name) }}</td><td class="small">{{ _('en az') if k.direction == 'min' else _('en fazla') }} ({{ _(k.unit) }})</td>
+        <td><input form="kpi-{{ k.code }}" type="number" step="0.1" name="target" value="{{ k.target }}"></td>
+        <td><form id="kpi-{{ k.code }}" method="post" action="/settings/kpi/{{ k.code }}"><button class="btn ghost">{{ _('Kaydet') }}</button></form></td></tr>
+    {% endfor %}</table>
+  </div>
+</div>
+{% endblock %}
