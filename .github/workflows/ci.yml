@@ -1,0 +1,82 @@
+# SDS-07 CI/CD hattı
+#  1) lint     : kod standardı kontrolü (ruff)
+#  2) test     : birim + entegrasyon testleri, kapsam raporu (pytest + coverage)
+#  3) build    : Docker imajı oluşturma ve duman (smoke) testi
+#  4) deploy   : main dalına push'ta imajı GitHub Container Registry'ye yayınlama
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check .
+
+  test:
+    needs: lint
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Testler ve kapsam
+        run: |
+          pytest --junitxml=test-results/junit.xml \
+                 --cov=app --cov-report=term-missing --cov-report=xml:test-results/coverage.xml
+      - name: Test raporlarını sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.python-version }}
+          path: test-results/
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docker imajını oluştur
+        run: docker build -t sds07-servis-masasi:${{ github.sha }} .
+      - name: Duman testi
+        run: |
+          docker run -d --name app -p 8000:8000 sds07-servis-masasi:${{ github.sha }}
+          for i in $(seq 1 20); do curl -fs http://localhost:8000/api/health && break; sleep 1; done
+          curl -fs http://localhost:8000/api/health
+          curl -fs http://localhost:8000/dashboard > /dev/null
+          docker logs app
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: İmajı yayınla
+        run: |
+          IMAGE=ghcr.io/$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          docker build -t $IMAGE:latest -t $IMAGE:${{ github.sha }} .
+          docker push $IMAGE --all-tags
